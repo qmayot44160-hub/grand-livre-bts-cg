@@ -3308,7 +3308,7 @@ function exTabs() {
   const T = [["ctl", ICON.target, "Préparer un contrôle", `${(S.packs || []).length ? (S.packs || []).length + " contrôle" + ((S.packs || []).length > 1 ? "s" : "") + " préparé" + ((S.packs || []).length > 1 ? "s" : "") : "Matière, chapitre, thème"}`], ["quiz", ICON.cards, "Quiz et cartes", `${QS.length} questions · ${FS.length} cartes`], ["justif", ICON.list, "Décider et justifier", `${Object.keys(DWFX).filter(k => CTLX[k] && !lockedCat(CHID[k] && CHID[k].cat)).length} entraînements · décision puis pourquoi`], ["chiffres", ICON.calc, "Exercices chiffrés", `${CXG.length} calculs express · ${GENS.length} exercices`], ["guides", ICON.steps, "Exercices guidés", `${GCASES.length} cas en étapes`], ["schemas", ICON.schema, "Schémas", `${SCH.length} processus à reconstituer`], ["annales", ICON.archive, "Annales", `${ANNEX.length} exercices officiels`], ["redac", ICON.pen, "Rédactions", `${REDAC.length} sujets`], ["mails", ICON.mail, "Mails pro", `${MAILS.length} situations à rédiger`], ["oraux", ICON.talk, "Oraux E6 et E7", `${ORAL.length} questions du jury`]];
   if (IS_DCG && QMUL.length) T.splice(2, 0, ["multi", ICON.list, "Plusieurs réponses", `${QMUL.length} questions · tout cocher`]);
   if (!IS_DCG || CATS.some(c => c.id === "d8")) T.splice(IS_DCG ? 3 : 4, 0, ["sql", ICON.calc, "Atelier SQL", `${SQLX.ex.length} requêtes à écrire`]);
-  const TT = IS_DCG ? T.filter(t => t[0] === "ctl" || t[0] === "quiz" || t[0] === "multi" || (t[0] === "guides" && GCASES.length) || (t[0] === "schemas" && SCH.length) || (t[0] === "chiffres" && (GENS.length || CXG.length)) || t[0] === "sql") : T;
+  const TT = IS_DCG ? T.filter(t => t[0] === "ctl" || t[0] === "quiz" || t[0] === "multi" || (t[0] === "guides" && GCASES.length) || (t[0] === "schemas" && SCH.length) || (t[0] === "chiffres" && (GENS.length || CXG.length)) || t[0] === "sql" || t[0] === "mails") : T;
   if (!TT.some(t => t[0] === EXT)) EXT = "quiz";
   return `<nav class="ex-tabs" aria-label="Types d'entraînement">${TT.map(([k, ic, t, sub]) => `<button class="ex-tab" data-act="exTab" data-t="${k}" aria-current="${EXT === k ? "page" : "false"}"><span class="ex-tab-ic" aria-hidden="true">${ic}</span><b>${t}</b><small>${sub}</small></button>`).join("")}</nav>`;
 }
@@ -4602,6 +4602,9 @@ const MAILS = [{"id": "ml1", "cat": "p2", "title": "Réclamer des pièces avant 
 const MAIL_RULES = [["L'objet", "Court et précis : il dit de quoi il s'agit et, si possible, ce que tu attends (« Pièces à transmettre avant le 20 janvier »). Jamais vide, jamais « Bonjour » ou « Urgent »."], ["La formule d'appel", "« Bonjour Monsieur Garcia, », « Madame Roux, » ; « Madame, Monsieur, » si tu ne connais pas le nom. Jamais « Salut » ni le prénom seul avec un client."], ["Le premier paragraphe", "Le contexte en une ou deux phrases : pourquoi tu écris."], ["Le cœur du message", "Une demande claire. Plusieurs éléments ? Une liste, une ligne par élément. Les références et les montants exacts (numéro de facture, date, montant)."], ["Le délai et la réponse", "Une date précise plutôt que « rapidement », et comment répondre ou envoyer les documents. Annonce les pièces jointes, et vérifie qu'elles sont jointes."], ["La formule de politesse", "« Cordialement, » ou « Bien cordialement, » suffit dans un mail. « Je vous prie d'agréer… » est réservé aux courriers formels."], ["La signature", "Prénom et nom, fonction, cabinet ou entreprise, et souvent le téléphone."], ["Le ton", "Vouvoiement, phrases courtes, aucune abréviation ni émoticône, pas de majuscules (elles donnent l'impression de crier). Reste factuel et calme, même face à un client agacé : le mail est une trace écrite."], ["La confidentialité", "Le secret professionnel s'applique : n'envoie les informations d'un client qu'à lui, et mets les destinataires en copie cachée (Cci) pour un envoi à plusieurs clients."], ["La relecture", "Orthographe, destinataires, montants, dates, pièce jointe : relis toujours avant d'envoyer."]];
 const MAILBY = Object.fromEntries(MAILS.map(m => [m.id, m]));
 let ML = null; // mail en cours
+const ML_DCG = { p1: "d10", p2: "d10", p3: "d4", p4: "d3" };
+function mlCat(m) { if (!IS_DCG) return m.cat; const c = CAT.d13 ? "d13" : ML_DCG[m.cat]; return CAT[c] ? c : ""; }
+const mlLab = m => { const c = mlCat(m); return CAT[c] ? CAT[c] : { code: "Mail pro", name: "Communication professionnelle" }; };
 let mlSaveT = null;
 const ML_POL = /^(bien |très )?cordialement|salutations|bien à vous|je vous prie d'agréer|veuillez agréer|merci (d'avance|par avance)|bonne (journée|fin de journée|soirée|semaine)/i;
 function mlDraft(id) { S.mld = S.mld || {}; return S.mld[id] || { o: "", t: "" }; }
@@ -4623,7 +4626,7 @@ function mlAuto(m, o, t) {
 function mlList(L) { return `<ul class="ml-chk">${L.map(([lab, ok]) => `<li class="${ok ? "ok" : "ko"}"><span class="ml-dot" aria-hidden="true">${ok ? "✓" : "✗"}</span><span>${h(lab)}<span class="sr-only">${ok ? " : présent" : " : absent"}</span></span></li>`).join("")}</ul>`; }
 function mlCard(m) {
   const sc = (S.x || {})[m.id], d = (S.mld || {})[m.id];
-  return `<button class="ex-card" style="${hueStyle(m.cat)}" data-act="exMail" data-mid="${m.id}"><span class="mini">${h(CAT[m.cat].code)}</span><b>${h(m.title)}</b><span class="muted">${sc ? `Dernière auto-évaluation : ${sc[2]} %` : d && (d.t || d.o) ? "Brouillon en cours" : "À rédiger"}</span></button>`;
+  return `<button class="ex-card" style="${hueStyle(mlCat(m))}" data-act="exMail" data-mid="${m.id}"><span class="mini">${h(mlLab(m).code)}</span><b>${h(m.title)}</b><span class="muted">${sc ? `Dernière auto-évaluation : ${sc[2]} %` : d && (d.t || d.o) ? "Brouillon en cours" : "À rédiger"}</span></button>`;
 }
 function mailHome() {
   return `<section class="stack">
@@ -4631,14 +4634,14 @@ function mailHome() {
       <details class="panel ml-rules"><summary><b>Les règles d'un mail pro</b> <span class="muted small">(touche pour les voir)</span></summary>
         <dl>${MAIL_RULES.map(([t, d]) => `<dt>${h(t)}</dt><dd>${h(d)}</dd>`).join("")}</dl>
       </details>
-      <div class="ex-grid">${MAILS.filter(m => CAT[m.cat]).map(mlCard).join("")}</div>
+      <div class="ex-grid">${MAILS.filter(m => IS_DCG || CAT[m.cat]).map(mlCard).join("")}</div>
     </section>`;
 }
 function vMail() {
   const m = MAILBY[ML && ML.id]; if (!m) return vExHome();
   const d = mlDraft(m.id), a = ML.auto;
   return `<section class="runner ex-runner">
-    <div class="runner-top"><span class="progress-text">Mail pro</span><span class="ep">${h(CAT[m.cat].code)} · ${h(CAT[m.cat].name)}</span></div>
+    <div class="runner-top"><span class="progress-text">Mail pro</span><span class="ep">${h(mlLab(m).code)} · ${h(mlLab(m).name)}</span></div>
     <div class="qcard">
       <span class="eyebrow">${h(m.title)}</span>
       <p class="qtext">${h(m.ctx)}</p>
@@ -5470,10 +5473,10 @@ document.addEventListener("click", e => {
       const k = +b.dataset.m, t = `${fmtN20(it.pts * it.res.score)} / ${it.pts}`; ["dosPts", "dosEp"].forEach(p => { const e = document.getElementById(p + k); if (e) e.textContent = t; });
       const n = document.getElementById("dosNote"); if (n) n.innerHTML = `${fmtN20(dosNote())}<small> /20</small>`; break; }
     case "exRedac": { const r = REDACBY[b.dataset.rid]; if (r && lockedCat(r.cat)) { lockSheet(r.cat); break; } RD = { id: b.dataset.rid }; go("redac"); break; }
-    case "exMail": { const m = MAILBY[b.dataset.mid]; if (m && lockedCat(m.cat)) { lockSheet(m.cat); break; } ML = { id: b.dataset.mid }; go("mail"); break; }
+    case "exMail": { const m = MAILBY[b.dataset.mid]; if (m && lockedCat(mlCat(m))) { lockSheet(mlCat(m)); break; } ML = { id: b.dataset.mid }; go("mail"); break; }
     case "mlCheck": { mlGrab(); const d = mlDraft(ML.id); if (!(d.t || "").trim()) { toast("Écris d'abord ton mail"); break; } ML.auto = mlAuto(MAILBY[ML.id], d.o || "", d.t || ""); touch(); render(); setTimeout(() => { const e = document.querySelector(".ml-auto"); if (e) e.scrollIntoView({ behavior: RM ? "auto" : "smooth", block: "start" }); }, 60); break; }
     case "mlShow": { mlGrab(); const d = mlDraft(ML.id); ML.auto = mlAuto(MAILBY[ML.id], d.o || "", d.t || ""); ML.shown = true; touch(); render(); setTimeout(() => { const e = document.querySelector(".ml-mail"); if (e) e.scrollIntoView({ behavior: RM ? "auto" : "smooth", block: "start" }); }, 60); break; }
-    case "mlScore": { mlGrab(); const m = MAILBY[ML.id]; wlog("x", m.cat); const ck = [...document.querySelectorAll("[data-crit]")].map(e => e.checked); const sc = Math.round(ck.filter(Boolean).length / m.crit.length * 100); S.x = S.x || {}; const o = S.x[m.id] || [0, 0, 0]; S.x[m.id] = [o[0] + 1, Math.max(o[1], sc), sc]; S.xp += Math.round(15 * sc / 100); dayLog().e++, dayLog().x = (dayLog().x || 0) + 1; bumpStreak(); touch(); toast(`Auto-évaluation enregistrée : ${sc} %`); setExTab("mails"); go("ex"); break; }
+    case "mlScore": { mlGrab(); const m = MAILBY[ML.id]; wlog("x", mlCat(m)); const ck = [...document.querySelectorAll("[data-crit]")].map(e => e.checked); const sc = Math.round(ck.filter(Boolean).length / m.crit.length * 100); S.x = S.x || {}; const o = S.x[m.id] || [0, 0, 0]; S.x[m.id] = [o[0] + 1, Math.max(o[1], sc), sc]; S.xp += Math.round(15 * sc / 100); dayLog().e++, dayLog().x = (dayLog().x || 0) + 1; bumpStreak(); touch(); toast(`Auto-évaluation enregistrée : ${sc} %`); setExTab("mails"); go("ex"); break; }
     case "mlReset": { S.mld = S.mld || {}; delete S.mld[ML.id]; ML = { id: ML.id }; touch(); render(); break; }
     case "mlBack": { mlGrab(); touch(); setExTab("mails"); go("ex"); break; }
     case "pfTab": PFT.t = b.dataset.t; try { localStorage.setItem("gl-pft", PFT.t); } catch (e) {} render(); break;
